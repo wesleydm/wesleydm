@@ -10,44 +10,6 @@ setVH();
 window.addEventListener('resize', setVH, { passive: true });
 
 /* ─────────────────────────────────────────
-   PAGE LOADER
-───────────────────────────────────────── */
-var loader    = document.getElementById('pageLoader');
-var loaderBar = document.getElementById('loaderBar');
-var loaderPct = document.getElementById('loaderPercent');
-var progress  = 0;
-var loaderDone = false;
-
-var loaderInterval = setInterval(function() {
-  if (loaderDone) return;
-  var inc = progress < 70 ? (Math.random() * 4 + 1) : (Math.random() * 8 + 3);
-  progress = Math.min(progress + inc, 98);
-  if (loaderBar) loaderBar.style.width = progress + '%';
-  if (loaderPct) loaderPct.textContent = Math.floor(progress) + '%';
-}, 60);
-
-function finishLoader() {
-  if (loaderDone) return;
-  loaderDone = true;
-  clearInterval(loaderInterval);
-  if (loaderBar) loaderBar.style.width = '100%';
-  if (loaderPct) loaderPct.textContent = '100%';
-  setTimeout(function() {
-    if (loader) {
-      loader.classList.add('hide');
-      setTimeout(function() {
-        if (loader && loader.parentNode) loader.parentNode.removeChild(loader);
-      }, 700);
-    }
-    initCounters();
-  }, 380);
-}
-
-window.addEventListener('load', finishLoader);
-// Failsafe — always remove loader after 3s no matter what
-setTimeout(finishLoader, 3000);
-
-/* ─────────────────────────────────────────
    HERO CANVAS PARTICLES
 ───────────────────────────────────────── */
 function initCanvas() {
@@ -220,64 +182,10 @@ function initCounters() {
     requestAnimationFrame(tick);
   });
 }
+initCounters();
 
-/* ─────────────────────────────────────────
-   CONTEXT-AWARE RING CURSOR
-───────────────────────────────────────── */
-var cursorRing = document.getElementById('cursorRing');
-var isPointer  = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-
-var darkBgSelectors = ['.hero', '.section-dark', '.cta-band', '.marquee-strip', '.footer', '.lightbox'];
-
-if (isPointer && cursorRing) {
-  var cx = -200, cy = -200;
-  var rx = -200, ry = -200;
-
-  document.addEventListener('mouseenter', function() { cursorRing.classList.add('active'); });
-  document.addEventListener('mouseleave', function() { cursorRing.classList.remove('active'); });
-
-  document.addEventListener('mousemove', function(e) {
-    cx = e.clientX; cy = e.clientY;
-    checkDark(e.clientX, e.clientY);
-  });
-
-  function checkDark(x, y) {
-    try {
-      var el = document.elementFromPoint(x, y);
-      if (!el) return;
-      var node = el;
-      var onDark = false;
-      while (node && node !== document.documentElement) {
-        for (var i = 0; i < darkBgSelectors.length; i++) {
-          if (node.matches && node.matches(darkBgSelectors[i])) { onDark = true; break; }
-        }
-        if (onDark) break;
-        node = node.parentElement;
-      }
-      cursorRing.classList.toggle('on-dark', onDark);
-    } catch(e) {}
-  }
-
-  function animateRing() {
-    rx += (cx - rx) * 0.13;
-    ry += (cy - ry) * 0.13;
-    cursorRing.style.left = rx + 'px';
-    cursorRing.style.top  = ry + 'px';
-    requestAnimationFrame(animateRing);
-  }
-  animateRing();
-
-  var hoverSel = 'a, button, .project-card, .service-card, .skill-pill, .testimonial-card, .contact-item, .ab-stage, .auto-tool, .af-step, .ab-chip';
-  document.querySelectorAll(hoverSel).forEach(function(el) {
-    el.addEventListener('mouseenter', function() { cursorRing.classList.add('hovered'); });
-    el.addEventListener('mouseleave', function() { cursorRing.classList.remove('hovered'); });
-  });
-
-  document.addEventListener('mousedown', function() { cursorRing.classList.add('clicking'); });
-  document.addEventListener('mouseup',   function() { cursorRing.classList.remove('clicking'); });
-
-  window.addEventListener('scroll', function() { checkDark(cx, cy); }, { passive: true });
-}
+/* Native mouse pointer stays visible across the page. */
+var isPointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
 /* ─────────────────────────────────────────
    HERO BG TEXT PARALLAX
@@ -292,126 +200,306 @@ if (heroBgTxt && isPointer) {
 }
 
 /* ─────────────────────────────────────────
-   PROJECT MODAL
+   DATA-DRIVEN PROJECT REGISTRY + VIEWER
 ───────────────────────────────────────── */
-var modalOverlay  = document.getElementById('modalOverlay');
-var modalClose    = document.getElementById('modalClose');
-var modalImg      = document.getElementById('modalImg');
-var modalTag      = document.getElementById('modalTag');
-var modalTitleEl  = document.getElementById('modalTitle');
-var modalDesc     = document.getElementById('modalDesc');
-var modalTech     = document.getElementById('modalTech');
-var modalResult   = document.getElementById('modalResult');
-var modalCta      = document.getElementById('modalCta');
-var modalWhatsapp = document.getElementById('modalWhatsapp');
+var projectGrid = document.getElementById('projectGrid');
+var projectModal = document.getElementById('projectModal');
+var projectDialog = projectModal ? projectModal.querySelector('.project-dialog') : null;
+var projectModalClose = document.getElementById('projectModalClose');
+var activeProject = null;
+var returnFocus = null;
+var modalCloseTimer = null;
+var previewFrame = null;
+var previewIsMobile = false;
+var activeGalleryIndex = 0;
+var activeGalleryDevice = 'desktop';
+var projectData = Array.isArray(window.PROJECTS) ? window.PROJECTS : [];
 
-var cardGradients = {
-  luxewear:     'linear-gradient(145deg,#120a22,#2a1545,#111a28)',
-  sparkleclean: 'linear-gradient(145deg,#061510,#0e2a1c,#061a10)',
-  accesspro:    'linear-gradient(145deg,#160e04,#332208,#1e1506)'
-};
-var waMessages = {
-  luxewear:     'Hi%20Wesley%2C%20I%20saw%20LuxeWear%20NG%20and%20want%20something%20similar!',
-  sparkleclean: 'Hi%20Wesley%2C%20I%20saw%20SparkleClean%20Lagos%20and%20want%20something%20similar!',
-  accesspro:    'Hi%20Wesley%2C%20I%20saw%20AccessPro%20Events%20and%20want%20something%20similar!'
-};
-
-function openModal(card) {
-  if (!modalOverlay || !card) return;
-  var d = card.dataset;
-  if (modalImg)      modalImg.style.background = cardGradients[d.project] || '#161616';
-  if (modalTag)      modalTag.textContent      = d.tag     || '';
-  if (modalTitleEl)  modalTitleEl.textContent  = d.title   || '';
-  if (modalDesc)     modalDesc.textContent     = d.desc    || '';
-  if (modalTech)     modalTech.textContent     = d.tech    || '';
-  if (modalResult)   modalResult.textContent   = d.result  || '';
-  if (modalWhatsapp) modalWhatsapp.href = 'https://wa.me/2349018214632?text=' + (waMessages[d.project] || '');
-  modalOverlay.classList.add('open');
-  document.body.style.overflow = 'hidden';
-  setTimeout(function() {
-    var sa = modalOverlay.querySelector('.modal-scroll-area');
-    if (sa) sa.scrollTop = 0;
-  }, 10);
-  if (modalClose) modalClose.focus();
+function domainOf(url) {
+  try { return new URL(url).hostname.replace(/^www\./, ''); } catch (error) { return url; }
 }
 
-function closeModal() {
-  if (!modalOverlay) return;
-  modalOverlay.classList.remove('open');
-  document.body.style.overflow = '';
+function makeProjectCard(project) {
+  var card = document.createElement('button');
+  card.type = 'button';
+  // These cards are rendered after the initial reveal observer setup, so keep
+  // them visible immediately instead of inheriting the hidden reveal state.
+  card.className = 'registry-card';
+  card.dataset.projectId = project.id;
+  card.setAttribute('aria-haspopup', 'dialog');
+  card.setAttribute('aria-label', project.title + ', ' + project.type + ', ' + project.category + '. Open project details.');
+  card.innerHTML = '<span class="project-art" aria-hidden="true"><span class="art-window"><i></i><i></i><i></i></span><span class="art-content"><i></i><i></i><i></i></span><span class="art-mark">WDM / BUILD</span></span>' +
+    '<span class="registry-card-body"><span class="project-badges"><span class="project-type"></span><span class="project-category"></span></span><span class="registry-card-title"></span><span class="registry-domain"></span><span class="registry-card-action">View screenshots &amp; details ↗</span></span>';
+  var art = card.querySelector('.project-art');
+  art.dataset.category = project.category;
+  if (project.desktopScreenshot && project.desktopScreenshot.src) {
+    var screenshot = document.createElement('img');
+    screenshot.className = 'project-card-screenshot';
+    screenshot.src = project.desktopScreenshot.src;
+    screenshot.alt = project.desktopScreenshot.alt || project.title + ' desktop screenshot';
+    screenshot.width = project.desktopScreenshot.width;
+    screenshot.height = project.desktopScreenshot.height;
+    screenshot.loading = 'lazy';
+    screenshot.decoding = 'async';
+    screenshot.addEventListener('error', function() { screenshot.remove(); });
+    art.appendChild(screenshot);
+  }
+  card.querySelector('.project-type').textContent = project.type;
+  card.querySelector('.project-category').textContent = project.category;
+  card.querySelector('.registry-card-title').textContent = project.title;
+  card.querySelector('.registry-domain').textContent = domainOf(project.liveUrl);
+  card.addEventListener('click', function() { openProject(project, card); });
+  return card;
 }
 
-document.querySelectorAll('.project-card').forEach(function(card) {
-  card.addEventListener('click', function(e) {
-    if (e.target.closest('.proj-live-btn') || e.target.closest('.proj-live-link')) return;
-    openModal(card);
-  });
-});
-
-document.querySelectorAll('.open-modal').forEach(function(btn) {
-  btn.addEventListener('click', function(e) {
-    e.stopPropagation();
-    var card = btn.closest('.project-card');
-    if (card) openModal(card);
-  });
-});
-
-if (modalClose)   modalClose.addEventListener('click', closeModal);
-if (modalOverlay) modalOverlay.addEventListener('click', function(e) { if (e.target === modalOverlay) closeModal(); });
-document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeModal(); });
-
-if (modalCta) {
-  modalCta.addEventListener('click', function(e) {
-    e.preventDefault();
-    closeModal();
-    setTimeout(function() {
-      var c = document.getElementById('contact');
-      if (c) window.scrollTo({ top: c.offsetTop - 68, behavior: 'smooth' });
-    }, 400);
-  });
+function renderProjects(category) {
+  if (!projectGrid) return;
+  projectGrid.replaceChildren();
+  projectData.filter(function(project) { return category === 'all' || project.category === category; })
+    .forEach(function(project) { projectGrid.appendChild(makeProjectCard(project)); });
 }
 
-/* ─────────────────────────────────────────
-   MOBILE: tap card image to show overlay
-───────────────────────────────────────── */
-if (!isPointer) {
-  document.querySelectorAll('.project-card').forEach(function(card) {
-    var overlay = card.querySelector('.proj-overlay');
-    var shown   = false;
-
-    card.addEventListener('touchend', function(e) {
-      if (e.target.closest('.proj-live-btn') || e.target.closest('.proj-live-link')) return;
-      if (e.target.closest('.open-modal')    || e.target.closest('.proj-link'))       return;
-      if (!shown) {
-        e.preventDefault();
-        shown = true;
-        if (overlay) overlay.classList.add('show');
-      }
-    }, { passive: false });
-
-    document.addEventListener('touchstart', function(e) {
-      if (!card.contains(e.target) && shown) {
-        shown = false;
-        if (overlay) overlay.classList.remove('show');
-      }
-    }, { passive: true });
-  });
+function setProjectTab(tab) {
+  var isPreview = tab === 'preview';
+  var overviewTab = document.getElementById('overviewTab');
+  var previewTab = document.getElementById('previewTab');
+  var overviewPanel = document.getElementById('overviewPanel');
+  var previewPanel = document.getElementById('previewPanel');
+  overviewTab.classList.toggle('is-active', !isPreview);
+  previewTab.classList.toggle('is-active', isPreview);
+  overviewTab.setAttribute('aria-selected', String(!isPreview));
+  previewTab.setAttribute('aria-selected', String(isPreview));
+  overviewTab.tabIndex = isPreview ? -1 : 0;
+  previewTab.tabIndex = isPreview ? 0 : -1;
+  overviewPanel.hidden = isPreview;
+  previewPanel.hidden = !isPreview;
+  (isPreview ? previewTab : overviewTab).focus();
 }
 
-/* ─────────────────────────────────────────
-   SERVICE CARD TILT (desktop only)
-───────────────────────────────────────── */
-if (isPointer) {
-  document.querySelectorAll('.service-card:not(.svc-featured)').forEach(function(card) {
-    card.addEventListener('mousemove', function(e) {
-      var rect = card.getBoundingClientRect();
-      var x    = (e.clientX - rect.left) / rect.width  - 0.5;
-      var y    = (e.clientY - rect.top)  / rect.height - 0.5;
-      card.style.transform = 'perspective(600px) rotateY(' + (x * 4) + 'deg) rotateX(' + (-y * 4) + 'deg)';
+function renderProjectGallery() {
+  if (!activeProject) return;
+  var gallery = activeProject.gallery || [];
+  var navigation = document.getElementById('projectGalleryNavigation');
+  var thumbs = document.getElementById('projectGalleryThumbs');
+  var image = document.getElementById('projectGalleryImage');
+  var frame = document.getElementById('projectGalleryFrame');
+  var caption = document.getElementById('projectGalleryCaption');
+  var position = document.getElementById('projectGalleryPosition');
+  if (!gallery.length) {
+    document.getElementById('projectGallery').hidden = true;
+    return;
+  }
+  document.getElementById('projectGallery').hidden = false;
+  activeGalleryIndex = Math.max(0, Math.min(activeGalleryIndex, gallery.length - 1));
+  var item = gallery[activeGalleryIndex];
+  var shot = item[activeGalleryDevice] || item.desktop || item.mobile;
+  frame.dataset.device = activeGalleryDevice;
+  image.hidden = false;
+  image.alt = shot.alt || activeProject.title + ' ' + activeGalleryDevice + ' screenshot';
+  image.width = shot.width;
+  image.height = shot.height;
+  image.loading = 'eager';
+  image.decoding = 'async';
+  image.onerror = function() {
+    image.hidden = true;
+    caption.textContent = 'This screenshot could not be loaded.';
+  };
+  image.src = shot.src;
+  caption.textContent = item.title + ' — ' + (activeGalleryDevice === 'mobile' ? 'Mobile' : 'Desktop');
+  position.textContent = item.title + ' · ' + (activeGalleryIndex + 1) + ' of ' + gallery.length;
+  navigation.hidden = gallery.length < 2;
+  thumbs.replaceChildren();
+  gallery.forEach(function(entry, index) {
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'project-gallery-thumb' + (index === activeGalleryIndex ? ' is-active' : '');
+    button.setAttribute('aria-pressed', String(index === activeGalleryIndex));
+    button.setAttribute('aria-label', entry.title + ' screenshot');
+    var thumbImage = document.createElement('img');
+    thumbImage.src = entry.desktop.src;
+    thumbImage.alt = '';
+    thumbImage.width = entry.desktop.width;
+    thumbImage.height = entry.desktop.height;
+    thumbImage.loading = 'lazy';
+    thumbImage.decoding = 'async';
+    thumbImage.addEventListener('error', function() { thumbImage.remove(); });
+    var label = document.createElement('span');
+    label.textContent = entry.title;
+    button.appendChild(thumbImage);
+    button.appendChild(label);
+    button.addEventListener('click', function() {
+      activeGalleryIndex = index;
+      renderProjectGallery();
     });
-    card.addEventListener('mouseleave', function() { card.style.transform = ''; });
+    thumbs.appendChild(button);
   });
 }
+
+document.querySelectorAll('.gallery-device').forEach(function(button) {
+  button.addEventListener('click', function() {
+    activeGalleryDevice = button.dataset.galleryDevice;
+    document.querySelectorAll('.gallery-device').forEach(function(deviceButton) {
+      var selected = deviceButton === button;
+      deviceButton.classList.toggle('is-active', selected);
+      deviceButton.setAttribute('aria-pressed', String(selected));
+    });
+    renderProjectGallery();
+  });
+});
+document.getElementById('projectGalleryPrev').addEventListener('click', function() {
+  if (!activeProject || !activeProject.gallery) return;
+  activeGalleryIndex = (activeGalleryIndex + activeProject.gallery.length - 1) % activeProject.gallery.length;
+  renderProjectGallery();
+});
+document.getElementById('projectGalleryNext').addEventListener('click', function() {
+  if (!activeProject || !activeProject.gallery) return;
+  activeGalleryIndex = (activeGalleryIndex + 1) % activeProject.gallery.length;
+  renderProjectGallery();
+});
+
+function openProject(project, trigger) {
+  if (!projectModal || !projectDialog) return;
+  activeProject = project;
+  returnFocus = trigger || document.activeElement;
+  window.clearTimeout(modalCloseTimer);
+  projectModal.hidden = false;
+  projectModal.classList.remove('open');
+  document.getElementById('modalTitle').textContent = project.title;
+  document.getElementById('modalType').textContent = project.type;
+  document.getElementById('modalCategory').textContent = project.category;
+  document.getElementById('modalSummary').textContent = project.shortSummary;
+  activeGalleryIndex = 0;
+  activeGalleryDevice = 'desktop';
+  document.querySelectorAll('.gallery-device').forEach(function(button) {
+    var selected = button.dataset.galleryDevice === activeGalleryDevice;
+    button.classList.toggle('is-active', selected);
+    button.setAttribute('aria-pressed', String(selected));
+  });
+  renderProjectGallery();
+  var url = document.getElementById('modalUrl');
+  url.href = project.liveUrl;
+  url.textContent = project.liveUrl;
+  var openSite = document.getElementById('modalOpenSite');
+  openSite.href = project.liveUrl;
+  var whatsapp = document.getElementById('modalWhatsapp');
+  whatsapp.href = 'https://wa.me/2349018214632?text=' + encodeURIComponent(project.whatsappText);
+  var stackWrap = document.getElementById('modalStackWrap');
+  var stack = document.getElementById('modalStack');
+  stack.replaceChildren();
+  (project.stack || []).forEach(function(item) {
+    var chip = document.createElement('span');
+    chip.className = 'project-stack-chip';
+    chip.textContent = item;
+    stack.appendChild(chip);
+  });
+  stackWrap.hidden = !(project.stack && project.stack.length);
+  document.getElementById('previewDomain').textContent = domainOf(project.liveUrl);
+  document.getElementById('previewStatus').textContent = 'Embedding support has not been verified here. Select the button to try the live site in this frame.';
+  document.getElementById('loadPreview').disabled = false;
+  document.getElementById('loadPreview').textContent = 'Load Live Preview';
+  setProjectTab('overview');
+  if (previewFrame) previewFrame.remove();
+  previewFrame = null;
+  document.getElementById('previewFrameShell').replaceChildren();
+  document.body.dataset.modalOpen = 'true';
+  document.body.style.overflow = 'hidden';
+  requestAnimationFrame(function() { projectModal.classList.add('open'); });
+  projectModalClose.focus();
+}
+
+function closeProject() {
+  if (!projectModal || projectModal.hidden) return;
+  projectModal.classList.remove('open');
+  document.body.style.overflow = '';
+  delete document.body.dataset.modalOpen;
+  modalCloseTimer = window.setTimeout(function() { projectModal.hidden = true; }, 220);
+  if (returnFocus && typeof returnFocus.focus === 'function') returnFocus.focus();
+}
+
+function loadProjectPreview() {
+  if (!activeProject) return;
+  var shell = document.getElementById('previewFrameShell');
+  var status = document.getElementById('previewStatus');
+  var button = document.getElementById('loadPreview');
+  if (previewFrame && previewFrame.dataset.url === activeProject.liveUrl) {
+    status.textContent = 'Reloading live preview…';
+    previewFrame.src = activeProject.liveUrl;
+    return;
+  }
+  shell.replaceChildren();
+  status.textContent = 'Loading live preview…';
+  button.disabled = true;
+  var frame = document.createElement('iframe');
+  frame.title = activeProject.title + ' live site preview';
+  frame.src = activeProject.liveUrl;
+  frame.loading = 'lazy';
+  frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups');
+  frame.dataset.url = activeProject.liveUrl;
+  frame.addEventListener('load', function() {
+    status.textContent = 'Preview loaded. If the page is blank, use Open Full Site below.';
+    button.disabled = false;
+    button.textContent = 'Reload Live Preview';
+  }, { once: true });
+  shell.appendChild(frame);
+  previewFrame = frame;
+  window.setTimeout(function() {
+    if (previewFrame === frame && button.disabled) {
+      button.disabled = false;
+      button.textContent = 'Reload Live Preview';
+      status.textContent = 'The site did not confirm a usable in-page preview. Use Open Full Site below if the frame looks blank.';
+    }
+  }, 12000);
+}
+
+if (projectGrid) renderProjects('all');
+document.querySelectorAll('.registry-filter').forEach(function(button) {
+  button.addEventListener('click', function() {
+    document.querySelectorAll('.registry-filter').forEach(function(item) {
+      var selected = item === button;
+      item.classList.toggle('is-active', selected);
+      item.setAttribute('aria-pressed', String(selected));
+    });
+    renderProjects(button.dataset.filter);
+  });
+});
+document.querySelectorAll('.project-tab').forEach(function(button) {
+  button.addEventListener('click', function() { setProjectTab(button.id === 'previewTab' ? 'preview' : 'overview'); });
+  button.addEventListener('keydown', function(event) {
+    if (event.key === 'ArrowRight' || event.key === 'ArrowLeft' || event.key === 'Home' || event.key === 'End') {
+      event.preventDefault();
+      var next = event.key === 'Home' ? 'overview' : event.key === 'End' ? 'preview' :
+        (button.id === 'overviewTab' ? (event.key === 'ArrowRight' ? 'preview' : 'overview') : (event.key === 'ArrowLeft' ? 'overview' : 'preview'));
+      setProjectTab(next);
+    }
+  });
+});
+if (projectModalClose) projectModalClose.addEventListener('click', closeProject);
+if (projectModal) projectModal.addEventListener('click', function(event) { if (event.target === projectModal) closeProject(); });
+document.addEventListener('keydown', function(event) {
+  if (!projectModal || projectModal.hidden) return;
+  if (event.key === 'Escape') { event.preventDefault(); closeProject(); return; }
+  if (event.key !== 'Tab') return;
+  var focusable = Array.prototype.slice.call(projectDialog.querySelectorAll('a[href], button:not([disabled]), iframe'))
+    .filter(function(el) { return !el.closest('[hidden]'); });
+  if (!focusable.length) { event.preventDefault(); projectDialog.focus(); return; }
+  var first = focusable[0];
+  var last = focusable[focusable.length - 1];
+  if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+  else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+});
+var loadPreviewButton = document.getElementById('loadPreview');
+if (loadPreviewButton) loadPreviewButton.addEventListener('click', loadProjectPreview);
+document.querySelectorAll('.preview-size').forEach(function(button) {
+  button.addEventListener('click', function() {
+    previewIsMobile = button.dataset.previewSize === 'mobile';
+    document.querySelectorAll('.preview-size').forEach(function(sizeButton) {
+      var selected = sizeButton === button;
+      sizeButton.classList.toggle('is-active', selected);
+      sizeButton.setAttribute('aria-pressed', String(selected));
+    });
+    if (previewFrame) previewFrame.classList.toggle('is-mobile-preview', previewIsMobile);
+  });
+});
 
 /* ─────────────────────────────────────────
    AUTOMATION BUILD GALLERIES + LIGHTBOX

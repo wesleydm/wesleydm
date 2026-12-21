@@ -360,6 +360,13 @@ document.getElementById('projectGalleryNext').addEventListener('click', function
 function openProject(project, trigger) {
   if (!projectModal || !projectDialog) return;
   activeProject = project;
+  if (typeof window.gtag === 'function') {
+    window.gtag('event', 'project_open', {
+      page: 'home',
+      project: project.title,
+      project_id: project.id
+    });
+  }
   returnFocus = trigger || document.activeElement;
   window.clearTimeout(modalCloseTimer);
   projectModal.hidden = false;
@@ -379,8 +386,14 @@ function openProject(project, trigger) {
   var url = document.getElementById('modalUrl');
   url.href = project.liveUrl;
   url.textContent = project.liveUrl;
+  url.dataset.analyticsProjectLive = 'true';
+  url.dataset.projectName = project.title;
+  url.dataset.projectId = project.id;
   var openSite = document.getElementById('modalOpenSite');
   openSite.href = project.liveUrl;
+  openSite.dataset.analyticsProjectLive = 'true';
+  openSite.dataset.projectName = project.title;
+  openSite.dataset.projectId = project.id;
   var whatsapp = document.getElementById('modalWhatsapp');
   whatsapp.href = 'https://wa.me/2349018214632?text=' + encodeURIComponent(project.whatsappText);
   var stackWrap = document.getElementById('modalStackWrap');
@@ -650,6 +663,9 @@ var formSuccess = document.getElementById('formSuccess');
 
 if (contactForm && submitBtn) {
   contactForm.addEventListener('submit', function(e) {
+    if (typeof window.gtag === 'function') {
+      window.gtag('event', 'form_submit', { page: 'home' });
+    }
     e.preventDefault();
     var label = submitBtn.querySelector('.btn-label');
     var dots  = submitBtn.querySelector('.btn-dots');
@@ -702,6 +718,33 @@ if (contactForm && submitBtn) {
     });
   });
 }
+
+/* ─────────────────────────────────────────
+   GA4 LINK CLICK TRACKING
+   Never intercept or delay link navigation.
+───────────────────────────────────────── */
+document.addEventListener('click', function(event) {
+  var target = event.target;
+  var link = target && typeof target.closest === 'function' ? target.closest('a[href]') : null;
+  if (!link) return;
+
+  var whatsappLocation = link.getAttribute('data-analytics-whatsapp');
+  if (whatsappLocation && typeof window.gtag === 'function') {
+    window.gtag('event', 'whatsapp_click', {
+      page: 'home',
+      button_location: whatsappLocation
+    });
+    return;
+  }
+
+  if (link.getAttribute('data-analytics-project-live') === 'true' && typeof window.gtag === 'function') {
+    window.gtag('event', 'live_demo_click', {
+      page: 'home',
+      project: link.dataset.projectName,
+      project_id: link.dataset.projectId
+    });
+  }
+});
 
 /* ─────────────────────────────────────────
    FOOTER YEAR

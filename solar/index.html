@@ -11,8 +11,8 @@
   </script>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="description" content="Solar load calculator and WhatsApp quote websites for solar companies and installers, built by Wesley D.M." />
-  <title>Solar Calculator Websites for Installers — Wesley D.M</title>
+  <meta name="description" content="Try SunGrid Power, an interactive solar load calculator demo built for installers. Get instant inverter, battery, and panel recommendations with direct WhatsApp quote routing." />
+  <title>SunGrid Power — Smart Solar &amp; Inverter Sizing Demo | Wesley D.M</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,600&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet" />
@@ -81,10 +81,10 @@
         <h1 class="solar-title">Want This Solar Load Calculator + WhatsApp Quote System on Your Website?</h1>
         <p class="solar-lead">Help solar companies auto-size customer setups and receive structured quote inquiries straight on WhatsApp.</p>
         <div class="solar-actions">
-          <a class="btn btn-outline" href="https://mahps.tech" data-analytics-live-demo="mahps" target="_blank" rel="noopener noreferrer">See Live Solar Example ↗</a>
+          <a class="btn btn-outline" href="https://sungridpower.bolt.host" data-analytics-live-demo="sungrid-power" target="_blank" rel="noopener noreferrer">Try SunGrid Power Demo ↗</a>
           <a class="btn btn-primary solar-whatsapp" href="https://wa.me/2349018214632?text=Hi%20Wesley%2C%20I%20saw%20your%20solar%20calculator%20ad%20and%20want%20one%20for%20my%20solar%20business" data-analytics-whatsapp="get-this-for-my-solar-biz" target="_blank" rel="noopener noreferrer">Get This for My Solar Biz</a>
         </div>
-        <p class="solar-example-note"><strong>Live client example built by Wesley —</strong> to get your own custom solar website, tap the WhatsApp button below instead of using the quote form on the client site.</p>
+        <p class="solar-example-note"><strong>Live interactive demo built by Wesley for solar installers —</strong> use the WhatsApp button below to ask for your own solar calculator website.</p>
       </div>
     </section>
 
@@ -99,9 +99,9 @@
         <p class="solar-shot-label">Solar calculator preview</p>
         <div class="solar-shot-stage">
           <div class="solar-shot-device">
-            <div class="solar-shot-screen"><img src="../images/projects/mahps-technologies-calculator-mobile.PNG" alt="Mahps mobile Solar Load Calculator showing a Load Summary and 4.2kVA Solar Package" width="1290" height="2796" loading="lazy" decoding="async" /></div>
+            <div class="solar-shot-screen"><img src="../images/projects/sungrid-power-calculator-mobile.PNG" alt="SunGrid Power mobile solar calculator showing a Load Summary and 4.2kVA Solar Package" width="1290" height="2796" loading="lazy" decoding="async" /></div>
           </div>
-          <p class="solar-shot-caption">Live mobile preview of the Solar Load Calculator built for Mahps Technologies Ltd</p>
+          <p class="solar-shot-caption">Live mobile preview of the SunGrid Power Solar Load Calculator demo built for solar installers</p>
         </div>
       </div>
     </section>
@@ -136,10 +136,10 @@
         return;
       }
 
-      if (link.getAttribute('data-analytics-live-demo') === 'mahps' && typeof window.gtag === 'function') {
+      if (link.getAttribute('data-analytics-live-demo') === 'sungrid-power' && typeof window.gtag === 'function') {
         window.gtag('event', 'live_demo_click', {
           page: 'solar',
-          project: 'mahps'
+          project: 'sungrid-power'
         });
       }
     });

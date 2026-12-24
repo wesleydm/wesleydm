@@ -4,10 +4,10 @@
   // Screenshot paths are relative to the portfolio root and extensions match
   // the files as received. null embedding status means it has not been verified.
   var shots = {
-    mahpsHeroDesktop: { src: 'images/projects/mahps-technologies-hero-desktop.PNG', alt: 'Mahps Technologies home page with the heading Integrated Power & Technology Solutions', width: 1366, height: 768 },
-    mahpsHeroMobile: { src: 'images/projects/mahps-technologies-hero-mobile.PNG', alt: 'Mobile Mahps Technologies home page with the heading Integrated Power & Technology Solutions', width: 1290, height: 2796 },
-    mahpsCalculatorDesktop: { src: 'images/projects/mahps-technologies-calculator-desktop.PNG', alt: 'Mahps solar calculator showing Load Summary and a 4.2kVA Solar Package', width: 1366, height: 768 },
-    mahpsCalculatorMobile: { src: 'images/projects/mahps-technologies-calculator-mobile.PNG', alt: 'Mobile Mahps solar calculator showing Load Summary and a 4.2kVA Solar Package', width: 1290, height: 2796 },
+    sungridHeroDesktop: { src: 'images/projects/sungrid-power-hero-desktop.PNG', alt: 'SunGrid Power interactive demo homepage showing Smart Solar and Inverter Sizing', width: 1366, height: 768 },
+    sungridHeroMobile: { src: 'images/projects/sungrid-power-hero-mobile.PNG', alt: 'SunGrid Power mobile demo homepage showing Smart Solar and Inverter Sizing', width: 1290, height: 2796 },
+    sungridCalculatorDesktop: { src: 'images/projects/sungrid-power-calculator-desktop.PNG', alt: 'SunGrid Power desktop solar load calculator showing a 4.2kVA Solar Package', width: 1366, height: 768 },
+    sungridCalculatorMobile: { src: 'images/projects/sungrid-power-calculator-mobile.PNG', alt: 'SunGrid Power mobile solar calculator showing a Load Summary and 4.2kVA Solar Package', width: 1290, height: 2796 },
     jolamartDesktop: { src: 'images/projects/jolamart-feed-desktop.PNG', alt: 'JolaMart marketplace feed showing a 40kg Digital Computing Scale and latest products', width: 1366, height: 768 },
     jolamartMobile: { src: 'images/projects/jolamart-feed-mobile.PNG', alt: 'Mobile JolaMart marketplace feed showing a 40kg Digital Computing Scale and latest products', width: 1290, height: 2796 },
     brightspotHeroDesktop: { src: 'images/projects/brightspot-lighting-hero-desktop.PNG', alt: 'Brightspot Lighting home page with the heading Illuminate Your World, Inside and Out.', width: 1366, height: 768 },
@@ -26,12 +26,12 @@
 
   window.PROJECTS = [
     {
-      id: 'mahps-technologies', title: 'Mahps Technologies Ltd', category: 'Solar & Business', type: 'Client Site', year: null,
-      shortSummary: 'Multi-service solar, smart automation, CCTV, ICT networks, and ELV contracting website with an interactive solar load calculator (estimates wattage load and recommends packages with promo pricing) and direct quote flow.',
-      highlights: [], stack: [], liveUrl: 'https://mahps.tech', embeddable: null,
-      desktopScreenshot: shots.mahpsHeroDesktop, mobileScreenshot: shots.mahpsHeroMobile,
-      gallery: [gallery('Hero', shots.mahpsHeroDesktop, shots.mahpsHeroMobile), gallery('Solar Load Calculator', shots.mahpsCalculatorDesktop, shots.mahpsCalculatorMobile)],
-      whatsappText: 'Hi Wesley, I saw Mahps Technologies Ltd and would like a similar build.'
+      id: 'sungrid-power', title: 'SunGrid Power', category: 'Solar & Business', type: 'Interactive Demo', year: null,
+      shortSummary: 'Smart Solar & Inverter Sizing Demo built for solar installers. Prospects pick from 18 appliance types, see their total load, and get an instant inverter, battery, and panel recommendation in under a minute, plus direct WhatsApp quote routing.',
+      highlights: [], stack: [], liveUrl: 'https://sungridpower.bolt.host', embeddable: null,
+      desktopScreenshot: shots.sungridHeroDesktop, mobileScreenshot: shots.sungridHeroMobile,
+      gallery: [gallery('Home', shots.sungridHeroDesktop, shots.sungridHeroMobile), gallery('Solar Load Calculator', shots.sungridCalculatorDesktop, shots.sungridCalculatorMobile)],
+      whatsappText: 'Hi Wesley, I saw the SunGrid Power demo and would like a similar solar website.'
     },
     {
       id: 'jolamart', title: 'JolaMart', category: 'E-Commerce & Marketplace', type: 'Live Marketplace', year: null,
